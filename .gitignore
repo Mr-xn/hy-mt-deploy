@@ -1,0 +1,36 @@
+# Model files
+models/*.gguf
+models/*.bin
+models/*.safetensors
+
+# Environment variables (contains secrets)
+.env
+.env.local
+.env.*.local
+
+# Backup files
+*.bak
+*.backup
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+
+# macOS
+.DS_Store
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# Logs
+*.log
+logs/
+
+# Docker volumes
+volumes/
