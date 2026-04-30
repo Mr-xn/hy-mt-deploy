@@ -1,0 +1,89 @@
+services:
+  hy-mt-api:
+    build:
+      context: ./vllm
+      dockerfile: Dockerfile
+    image: hy-mt-vllm:local
+    container_name: hy-mt-api
+    restart: unless-stopped
+
+    ports:
+      - "127.0.0.1:8080:8000"
+
+    volumes:
+      - ./models:/models:ro
+
+    environment:
+      MODEL_ID: /models/Hy-MT1.5-1.8B-2bit
+      DTYPE: bfloat16
+      MAX_MODEL_LEN: 4096
+      TENSOR_PARALLEL_SIZE: 1
+      GPU_MEMORY_UTILIZATION: 0.85
+      EXTRA_ARGS: ""
+
+    deploy:
+      resources:
+        limits:
+          memory: 8G
+
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 60s
+
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+    networks:
+      - hy-mt-net
+
+  translate-gateway:
+    build:
+      context: ./gateway
+      dockerfile: Dockerfile
+    image: hy-mt-gateway:local
+    container_name: hy-mt-gateway
+    restart: unless-stopped
+
+    ports:
+      - "127.0.0.1:8000:8000"
+
+    environment:
+      LLAMA_URL: http://hy-mt-api:8000/v1/chat/completions
+      API_KEY: ${API_KEY:-}
+
+    depends_on:
+      hy-mt-api:
+        condition: service_healthy
+
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+        reservations:
+          memory: 128M
+
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 5s
+
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+    networks:
+      - hy-mt-net
+
+networks:
+  hy-mt-net:
+    driver: bridge
